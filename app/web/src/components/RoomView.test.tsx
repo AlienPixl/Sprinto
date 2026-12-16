@@ -191,6 +191,27 @@ describe("RoomView — active issue", () => {
   });
 });
 
+describe("RoomView — close room", () => {
+  function closeRoomButton() {
+    return screen.getByRole("button", { name: "Close room" }) as HTMLButtonElement;
+  }
+
+  it("is disabled while an issue is being voted on", () => {
+    renderRoom({ status: "voting", revealed: false }, { canManageRound: true });
+    expect(closeRoomButton().disabled).toBe(true);
+  });
+
+  it("is enabled after reveal", () => {
+    renderRoom({ status: "revealed", revealed: true }, { canManageRound: true });
+    expect(closeRoomButton().disabled).toBe(false);
+  });
+
+  it("is enabled in an open room with nothing active, e.g. after the last issue was skipped", () => {
+    renderRoom({ status: "open", revealed: false, issueQueue: [] }, { canManageRound: true });
+    expect(closeRoomButton().disabled).toBe(false);
+  });
+});
+
 describe("RoomView — skip issue", () => {
   it("shows 'Skip issue' button for managers during active voting", () => {
     renderRoom({ status: "voting" }, { canManageRound: true });

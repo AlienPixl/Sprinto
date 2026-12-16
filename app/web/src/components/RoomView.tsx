@@ -1911,7 +1911,7 @@ export function RoomView({
                             </button>
                           ) : null}
                           {showCloseRoomButton ? (
-                            <button disabled={snapshot.room.status !== "revealed"} onClick={() => setClosePokerConfirmOpen(true)} type="button">
+                            <button disabled={snapshot.room.status === "voting"} onClick={() => setClosePokerConfirmOpen(true)} type="button">
                               Close room
                             </button>
                           ) : null}

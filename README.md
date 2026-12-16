@@ -97,6 +97,18 @@ docker compose up -d
 # → http://localhost:3000
 ```
 
+### Prebuilt image
+
+Release images are published to GitHub Container Registry (and Docker Hub):
+
+```bash
+docker pull ghcr.io/alienpixl/sprinto:latest
+```
+
+Use the `docker-compose.example-vX.Y.Z.yml` attached to each GitHub Release, or set
+`SPRINTO_APP_IMAGE` in `.env` to pick a specific image. In Portainer, paste the compose file into
+a new stack and fill the variables from `default.env.example` under *Environment variables*.
+
 <img src="assets/docs/divider.svg" width="100%" />
 
 ## Environment variables

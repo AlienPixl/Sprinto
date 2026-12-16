@@ -15,8 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     env:
       RELEASE_TAG: ${{ inputs.release_tag }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
       - name: Checkout
         env:
@@ -60,6 +63,17 @@ jobs:
           echo "RELEASE_COMPOSE_FILE=$RELEASE_COMPOSE_FILE" >> "$GITHUB_ENV"
           echo "RELEASE_ENV_EXAMPLE_FILE=$RELEASE_ENV_EXAMPLE_FILE" >> "$GITHUB_ENV"
           echo "RELEASE_NAME=Sprinto ${RELEASE_TAG}" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+          echo "GHCR_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+          # "Latest" is the highest stable vX.Y.Z tag, so re-running an older
+          # release never moves latest (GitHub Release and registries alike).
+          HIGHEST_TAG="$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ "${RELEASE_TAG}" = "${HIGHEST_TAG}" ]; then
+            echo "RELEASE_IS_LATEST=true" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE_IS_LATEST=false" >> "$GITHUB_ENV"
+          fi
 
       - name: Bootstrap Docker Buildx
         run: |
@@ -80,14 +94,39 @@ jobs:
       - name: Compress Docker image tar
         run: gzip -f ./docker-image/sprinto-${RELEASE_TAG}-linux-amd64.tar
 
+      - name: Push image to registries
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+
+          TAGS=(--tag "${GHCR_IMAGE}:${RELEASE_VERSION}")
+          if [ "${RELEASE_IS_LATEST}" = "true" ]; then
+            TAGS+=(--tag "${GHCR_IMAGE}:latest")
+          fi
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_ACTOR}" --password-stdin
+
+          # Docker Hub is optional: skipped unless both secrets are configured.
+          if [ -n "${DOCKERHUB_USERNAME}" ] && [ -n "${DOCKERHUB_TOKEN}" ]; then
+            HUB_IMAGE="docker.io/${DOCKERHUB_USERNAME,,}/sprinto"
+            echo "${DOCKERHUB_TOKEN}" | docker login docker.io -u "${DOCKERHUB_USERNAME}" --password-stdin
+            TAGS+=(--tag "${HUB_IMAGE}:${RELEASE_VERSION}")
+            if [ "${RELEASE_IS_LATEST}" = "true" ]; then
+              TAGS+=(--tag "${HUB_IMAGE}:latest")
+            fi
+          fi
+
+          docker buildx build --platform linux/amd64 "${TAGS[@]}" --push .
+
       - name: Prepare release docker compose file
         run: |
-          awk -v image="sprinto:${RELEASE_TAG}" '
+          awk -v image="${GHCR_IMAGE}:${RELEASE_VERSION}" '
             /^    build:/ { skip = 1; next }
             skip && /^    [^ ]/ { skip = 0 }
             skip { next }
             /^    image: \$\{SPRINTO_APP_IMAGE:-sprinto-local:dev\}$/ {
-              print "    image: " image
+              print "    image: ${SPRINTO_APP_IMAGE:-" image "}"
               next
             }
             { print }
@@ -110,8 +149,8 @@ jobs:
           ENV_EXAMPLE="${RELEASE_ENV_EXAMPLE_FILE}"
 
           if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
-            gh release edit "${RELEASE_TAG}" --title "${RELEASE_NAME}" --notes-file "${CHANGELOG_FILE}"
+            gh release edit "${RELEASE_TAG}" --title "${RELEASE_NAME}" --notes-file "${CHANGELOG_FILE}" --latest="${RELEASE_IS_LATEST}"
             gh release upload "${RELEASE_TAG}" "${IMAGE_TAR}" "${RELEASE_COMPOSE_FILE}" "${ENV_EXAMPLE}" --clobber
           else
-            gh release create "${RELEASE_TAG}" "${IMAGE_TAR}" "${RELEASE_COMPOSE_FILE}" "${ENV_EXAMPLE}" --title "${RELEASE_NAME}" --notes-file "${CHANGELOG_FILE}"
+            gh release create "${RELEASE_TAG}" "${IMAGE_TAR}" "${RELEASE_COMPOSE_FILE}" "${ENV_EXAMPLE}" --title "${RELEASE_NAME}" --notes-file "${CHANGELOG_FILE}" --latest="${RELEASE_IS_LATEST}"
           fi
