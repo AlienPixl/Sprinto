@@ -119,6 +119,21 @@ jobs:
 
           docker buildx build --platform linux/amd64 "${TAGS[@]}" --push .
 
+      - name: Update Docker Hub description
+        if: env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != '' && env.RELEASE_IS_LATEST == 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          HUB_USER="${DOCKERHUB_USERNAME,,}"
+          JWT="$(jq -n --arg u "${DOCKERHUB_USERNAME}" --arg p "${DOCKERHUB_TOKEN}" '{username:$u,password:$p}' \
+            | curl -fsS -H 'Content-Type: application/json' -d @- https://hub.docker.com/v2/users/login | jq -r .token)"
+          jq -n \
+            --arg short "Self-hosted planning poker with Jira Cloud, Active Directory and Microsoft Entra support" \
+            --rawfile full README.md \
+            '{description:$short,full_description:$full}' \
+            | curl -fsS -X PATCH -H "Authorization: JWT ${JWT}" -H 'Content-Type: application/json' \
+              -d @- "https://hub.docker.com/v2/repositories/${HUB_USER}/sprinto/"
+
       - name: Prepare release docker compose file
         run: |
           awk -v image="${GHCR_IMAGE}:${RELEASE_VERSION}" '

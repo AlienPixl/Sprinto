@@ -99,9 +99,12 @@ docker compose up -d
 
 ### Prebuilt image
 
-Release images are published to GitHub Container Registry (and Docker Hub):
+Release images are published to Docker Hub ([`alienpixl/sprinto`](https://hub.docker.com/r/alienpixl/sprinto))
+and GitHub Container Registry:
 
 ```bash
+docker pull alienpixl/sprinto:latest
+# or
 docker pull ghcr.io/alienpixl/sprinto:latest
 ```
 
