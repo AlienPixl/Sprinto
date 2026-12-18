@@ -4,6 +4,7 @@ Public release notes for Sprinto.
 
 ## Releases
 
+- [v1.12.4](changelog/v1.12.4.md)
 - [v1.12.3](changelog/v1.12.3.md)
 - [v1.12.2](changelog/v1.12.2.md)
 - [v1.12.1](changelog/v1.12.1.md)

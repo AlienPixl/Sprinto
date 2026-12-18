@@ -127,9 +127,15 @@ jobs:
           HUB_USER="${DOCKERHUB_USERNAME,,}"
           JWT="$(jq -n --arg u "${DOCKERHUB_USERNAME}" --arg p "${DOCKERHUB_TOKEN}" '{username:$u,password:$p}' \
             | curl -fsS -H 'Content-Type: application/json' -d @- https://hub.docker.com/v2/users/login | jq -r .token)"
+          # Docker Hub cannot resolve relative paths, so point images and links at GitHub.
+          RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${RELEASE_TAG}"
+          BLOB="https://github.com/${GITHUB_REPOSITORY}/blob/${RELEASE_TAG}"
+          sed -e "s#\"assets/docs/#\"${RAW}/assets/docs/#g" \
+              -e "s#href=\"\([A-Z]*\(\.md\)\{0,1\}\)\"#href=\"${BLOB}/\1\"#g" \
+              README.md > hub-overview.md
           jq -n \
             --arg short "Self-hosted planning poker with Jira Cloud, Active Directory and Microsoft Entra support" \
-            --rawfile full README.md \
+            --rawfile full hub-overview.md \
             '{description:$short,full_description:$full}' \
             | curl -fsS -X PATCH -H "Authorization: JWT ${JWT}" -H 'Content-Type: application/json' \
               -d @- "https://hub.docker.com/v2/repositories/${HUB_USER}/sprinto/"
