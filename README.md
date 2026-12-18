@@ -136,12 +136,6 @@ a new stack and fill the variables from `default.env.example` under *Environment
 
 The recovery admin is recreated on every startup from these variables. To rotate the password — update `.env`, restart.
 
-### Updates
-
-| Variable | Default | Notes |
-|---|---|---|
-| `UPDATE_REPOSITORY` | `AlienPixl/Sprinto` | GitHub repo polled for new releases. Set to empty to disable (air-gapped environments). |
-
 ### Database TLS *(external PostgreSQL only)*
 
 | Variable | Default | Notes |

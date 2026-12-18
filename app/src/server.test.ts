@@ -183,11 +183,6 @@ vi.mock("./bootstrap-config.js", () => ({
   validateBootstrapConfig: vi.fn().mockReturnValue([]),
 }));
 
-vi.mock("./update-repository.js", () => ({
-  resolveUpdateRepository: vi.fn().mockReturnValue("test/sprinto"),
-  parseGitHubRepositoryFromRemote: vi.fn().mockReturnValue(""),
-}));
-
 vi.mock("./ad.js", () => ({
   authenticateAgainstActiveDirectory: vi.fn().mockResolvedValue(null),
   listActiveDirectoryUsers: vi.fn().mockResolvedValue([]),

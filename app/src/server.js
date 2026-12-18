@@ -29,7 +29,6 @@ import {
   isLocalAuthEnabled,
   resolveAuthenticatedUser,
 } from "./login-flow.js";
-import { resolveUpdateRepository } from "./update-repository.js";
 import {
   applyJiraEstimate,
   assignJiraIssue,
@@ -140,7 +139,6 @@ const assetSearchRoots = [
   path.join(__dirname, "..", "assets"),
 ];
 const sockets = new Set();
-const repoRoot = path.join(__dirname, "..", "..");
 const UPDATE_CHECK_TTL_MS = 1000 * 60 * 60 * 12;
 let updateCheckPromise = null;
 
@@ -358,7 +356,8 @@ function findRoomJiraIssue(snapshot, issueId) {
     .find((issue) => issue.id === issueId && issue.externalIssueKey);
 }
 
-const UPDATE_REPOSITORY = resolveUpdateRepository({ repoRoot });
+// Releases are always checked against the public repository, including on DEV instances.
+const UPDATE_REPOSITORY = "AlienPixl/Sprinto";
 
 function isUpdateCheckFresh(lastCheckedAt) {
   if (!lastCheckedAt) return false;
